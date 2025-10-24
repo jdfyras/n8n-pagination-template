@@ -218,9 +218,18 @@ MIT License - use this however you want!
 
 ## 👨‍💻 Author
 
-Created by **Firas** - Making automation accessible to everyone.
+Created by **Firas Jday** - Making automation accessible to everyone.
 
-Found this helpful? [Connect with me on LinkedIn](https://linkedin.com/in/your-profile)
+### 🔗 Connect With Me
+
+- 🌐 **Portfolio**: [jdayfiras.com](https://jdayfiras.com)
+- 💼 **LinkedIn**: [linkedin.com/in/jdfyras](https://www.linkedin.com/in/jdfyras/)
+- 💻 **Upwork**: [Hire me on Upwork](https://www.upwork.com/freelancers/~01fcbb43333760e680)
+- 📧 **Email**: [jdfyras@gmail.com](mailto:jdfyras@gmail.com)
+- 📅 **Book a Call**: [Schedule with me](https://calendar.app.google/BU61vnkefESHyMMx8)
+- 💬 **WhatsApp**: [+216 29 449 117](https://wa.me/21629449117)
+
+Need help with automation, n8n workflows, or API integrations? Let's connect!
 
 ---
 
