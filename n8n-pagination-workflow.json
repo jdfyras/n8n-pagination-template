@@ -1,0 +1,239 @@
+{
+  "name": "API Pagination Template - Universal",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Start",
+      "type": "n8n-nodes-base.start",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "init1",
+              "name": "currentPage",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "init2",
+              "name": "pageSize",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "init3",
+              "name": "hasMore",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "init4",
+              "name": "allItems",
+              "value": "=[]",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+      "name": "Initialize Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+      "name": "Loop Over Pages",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.example.com/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page",
+              "value": "={{ $json.currentPage }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.pageSize }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-def1-234567890123",
+      "name": "HTTP Request - Fetch Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 300],
+      "notes": "Replace with your actual API endpoint. Update authentication and query parameters based on your API."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process the API response and determine if there are more pages\nconst items = $input.item.json.body.data || $input.item.json.body.items || [];\nconst currentPage = $input.item.json.currentPage || 1;\nconst pageSize = $input.item.json.pageSize || 100;\n\n// Get existing items\nconst allItems = $input.item.json.allItems || [];\n\n// Add new items to collection\nconst updatedItems = [...allItems, ...items];\n\n// Determine if there are more pages\n// Method 1: Check if we received a full page\nconst hasMoreByCount = items.length === pageSize;\n\n// Method 2: Check API response metadata (uncomment if your API provides this)\n// const hasMoreByMeta = $input.item.json.body.hasMore || false;\n// const hasMoreByMeta = $input.item.json.body.pagination?.has_more || false;\n\n// Method 3: Check for next_cursor (for cursor-based pagination)\n// const hasMoreByCursor = !!$input.item.json.body.next_cursor;\n\nconst hasMore = hasMoreByCount; // Change this based on your API\n\nreturn {\n  currentPage: currentPage + 1,\n  pageSize: pageSize,\n  hasMore: hasMore,\n  allItems: updatedItems,\n  itemsInCurrentPage: items.length,\n  totalItemsSoFar: updatedItems.length\n};"
+      },
+      "id": "e5f6a7b8-c9d0-1234-ef12-345678901234",
+      "name": "Process Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasMore }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "f6a7b8c9-d0e1-2345-f123-456789012345",
+      "name": "Has More Pages?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "amount": 500,
+        "unit": "ms"
+      },
+      "id": "a7b8c9d0-e1f2-3456-1234-567890123456",
+      "name": "Rate Limit Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [1450, 200],
+      "webhookId": "rate-limit-wait",
+      "notes": "Add delay between requests to avoid rate limiting"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Return all collected items\nconst allItems = $input.item.json.allItems || [];\n\n// Option 1: Return as single array\nreturn { json: { items: allItems, totalCount: allItems.length } };\n\n// Option 2: Return each item separately (uncomment if needed)\n// return allItems.map(item => ({ json: item }));"
+      },
+      "id": "b8c9d0e1-f2a3-4567-2345-678901234567",
+      "name": "Format Final Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1450, 400],
+      "notes": "All pages fetched - format the complete dataset"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Initialize Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Variables": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Pages": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Fetch Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Fetch Page": {
+      "main": [
+        [
+          {
+            "node": "Process Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Response": {
+      "main": [
+        [
+          {
+            "node": "Has More Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has More Pages?": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-10-24T00:00:00.000Z",
+  "versionId": "1"
+}

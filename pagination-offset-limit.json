@@ -1,0 +1,91 @@
+{
+  "name": "Pagination - Offset/Limit Pattern",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "start-offset",
+      "name": "Start",
+      "type": "n8n-nodes-base.start",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "offset1",
+              "name": "offset",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "offset2",
+              "name": "limit",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "offset3",
+              "name": "allItems",
+              "value": "=[]",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "init-offset",
+      "name": "Initialize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.stripe.com/v1/customers",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "={{ $json.limit }}"
+            },
+            {
+              "name": "starting_after",
+              "value": "={{ $json.offset }}"
+            }
+          ]
+        }
+      },
+      "id": "http-offset",
+      "name": "Fetch Stripe Customers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [650, 300],
+      "notes": "Example: Stripe API uses offset/limit with 'starting_after' parameter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\nconst items = response.data || [];\nconst allItems = $input.item.json.allItems || [];\nconst limit = $input.item.json.limit;\n\n// Add new items\nconst updatedItems = [...allItems, ...items];\n\n// Stripe uses 'has_more' flag\nconst hasMore = response.has_more || false;\n\n// Next offset is the ID of the last item\nconst nextOffset = items.length > 0 ? items[items.length - 1].id : null;\n\nreturn {\n  offset: nextOffset,\n  limit: limit,\n  hasMore: hasMore,\n  allItems: updatedItems,\n  totalCount: updatedItems.length\n};"
+      },
+      "id": "process-offset",
+      "name": "Process Offset Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [[{"node": "Initialize", "type": "main", "index": 0}]]
+    },
+    "Initialize": {
+      "main": [[{"node": "Fetch Stripe Customers", "type": "main", "index": 0}]]
+    },
+    "Fetch Stripe Customers": {
+      "main": [[{"node": "Process Offset Response", "type": "main", "index": 0}]]
+    }
+  }
+}

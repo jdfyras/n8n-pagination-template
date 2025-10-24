@@ -1,0 +1,101 @@
+{
+  "name": "Pagination - Cursor-Based Pattern",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "start-cursor",
+      "name": "Start",
+      "type": "n8n-nodes-base.start",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cursor1",
+              "name": "cursor",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cursor2",
+              "name": "pageSize",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cursor3",
+              "name": "allItems",
+              "value": "=[]",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "init-cursor",
+      "name": "Initialize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.notion.com/v1/databases/YOUR_DATABASE_ID/query",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "={{ $json.pageSize }}"
+            },
+            {
+              "name": "start_cursor",
+              "value": "={{ $json.cursor || undefined }}"
+            }
+          ]
+        }
+      },
+      "id": "http-cursor",
+      "name": "Fetch Notion Database",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [650, 300],
+      "notes": "Example: Notion API uses cursor-based pagination"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\nconst items = response.results || [];\nconst allItems = $input.item.json.allItems || [];\n\n// Add new items\nconst updatedItems = [...allItems, ...items];\n\n// Get next cursor from response\nconst nextCursor = response.next_cursor || null;\nconst hasMore = response.has_more || false;\n\nreturn {\n  cursor: nextCursor,\n  pageSize: $input.item.json.pageSize,\n  hasMore: hasMore,\n  allItems: updatedItems,\n  totalCount: updatedItems.length\n};"
+      },
+      "id": "process-cursor",
+      "name": "Process Cursor Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [[{"node": "Initialize", "type": "main", "index": 0}]]
+    },
+    "Initialize": {
+      "main": [[{"node": "Fetch Notion Database", "type": "main", "index": 0}]]
+    },
+    "Fetch Notion Database": {
+      "main": [[{"node": "Process Cursor Response", "type": "main", "index": 0}]]
+    }
+  }
+}
